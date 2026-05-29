@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }} — MiniNotes{% endblock %}
+
+{% block sidebar %}
+<div class="sb-space-header">
+  <div class="sb-space-name">
+    <span class="sb-space-icon">{{ org.name[0]|upper }}</span>
+    {{ org.name }}
+  </div>
+  {% if org.category %}
+  <div class="sb-space-sub">
+    {% if org.category is string %}{{ org.category }}
+    {% else %}{{ org.category | join(', ') }}{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="sb-divider"></div>
+
+<div class="sb-section">
+  <a href="/{{ org._id }}" class="sb-item active">
+    <i class="fa fa-file-alt"></i> Pages
+  </a>
+  <a href="/{{ org._id }}/new" class="sb-item">
+    <i class="fa fa-plus-circle"></i> Create Page
+  </a>
+</div>
+
+<div class="sb-divider"></div>
+
+<div class="sb-section">
+  <div class="sb-label">Space Settings</div>
+  <a href="/{{ org._id }}/edit_org" class="sb-item">
+    <i class="fa fa-cog"></i> Space Settings
+  </a>
+  <a href="/" class="sb-item">
+    <i class="fa fa-home"></i> All Spaces
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+  <a href="/">Home</a>
+  <span class="sep">›</span>
+  <span>{{ org.name }}</span>
+</div>
+
+<!-- Header row -->
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px;">
+  <div>
+    <div class="page-title" style="margin-bottom:4px;">{{ org.name }}</div>
+    {% if org.category %}
+    <div style="font-size:13px; color:var(--c-subtle);">
+      <i class="fa fa-tag" style="margin-right:4px;"></i>
+      {% if org.category is string %}{{ org.category }}
+      {% else %}{{ org.category | join(' · ') }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <a href="/{{ org._id }}/new" class="btn-cf btn-primary">
+    <i class="fa fa-plus"></i> Create Page
+  </a>
+</div>
+
+<!-- Search Bar -->
+<form method="GET" action="/{{ org._id }}" style="margin-bottom:24px;">
+  <div style="display:flex; gap:8px; max-width:520px;">
+    <div style="flex:1; position:relative;">
+      <i class="fa fa-search" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--c-subtle); font-size:13px;"></i>
+      <input type="text" class="cf-input" name="q" value="{{ query }}"
+             placeholder="Search pages in {{ org.name }}…"
+             style="padding-left:32px;">
+    </div>
+    {% if org.category %}
+    <select class="cf-select" name="category" style="width:180px;">
+      <option value="">All categories</option>
+      {% if org.category is string %}
+        {% for cat in org.category.split(',') %}
+          <option value="{{ cat.strip() }}" {% if category == cat.strip() %}selected{% endif %}>
+            {{ cat.strip() }}
+          </option>
+        {% endfor %}
+      {% else %}
+        {% for cat in org.category %}
+          <option value="{{ cat.strip() }}" {% if category == cat.strip() %}selected{% endif %}>
+            {{ cat.strip() }}
+          </option>
+        {% endfor %}
+      {% endif %}
+    </select>
+    {% endif %}
+    <button type="submit" class="btn-cf btn-primary">Search</button>
+    {% if searching %}
+    <a href="/{{ org._id }}" class="btn-cf btn-subtle">Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+<!-- Results header -->
+{% if searching %}
+<div style="margin-bottom:14px; font-size:14px; color:var(--c-subtle);">
+  {% if pages %}
+    <strong>{{ pages|length }}</strong> result{{ 's' if pages|length != 1 else '' }} for
+    {% if query %}"<strong>{{ query }}</strong>"{% endif %}
+    {% if category %}in <span class="loz loz-blue">{{ category }}</span>{% endif %}
+  {% else %}
+    No results for "{{ query }}"{% if category %} in {{ category }}{% endif %}
+  {% endif %}
+</div>
+{% else %}
+<div style="margin-bottom:14px; font-size:14px; color:var(--c-subtle);">
+  <strong>{{ pages|length }}</strong> page{{ 's' if pages|length != 1 else '' }}
+</div>
+{% endif %}
+
+<!-- Pages Table -->
+{% if pages %}
+<div class="cf-box">
+  <div class="table-scroll">
+  <table class="cf-table">
+    <thead>
+      <tr>
+        <th style="width:42px;">#</th>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Author</th>
+        <th>Status</th>
+        <th>Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for page in pages|reverse %}
+      <tr>
+        <td style="color:var(--c-subtle); font-size:12px;">{{ page.page_id }}</td>
+        <td>
+          <a href="/{{ org._id }}/page/{{ page.page_id }}" style="font-weight:600;">
+            {{ page.title }}
+          </a>
+          {% if page.subtitle %}
+          <div style="font-size:12px; color:var(--c-subtle); margin-top:2px;">
+            {{ page.subtitle[:100] }}{% if page.subtitle|length > 100 %}…{% endif %}
+          </div>
+          {% endif %}
+        </td>
+        <td>
+          {% if page.category %}
+            <span class="loz loz-blue">{{ page.category }}</span>
+          {% else %}
+            <span style="color:var(--c-subtle);">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="author-av">{{ (page.author or 'A')[0]|upper }}</div>
+            <span style="font-size:13px;">{{ page.author or 'Unknown' }}</span>
+          </div>
+        </td>
+        <td>
+          {% if page.status == 'completed' %}
+            <span class="loz loz-green">Done</span>
+          {% else %}
+            <span class="loz loz-yellow">Pending</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px; color:var(--c-subtle); white-space:nowrap;">
+          {{ page.created_at.strftime('%b %d, %Y') if page.created_at else '—' }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% elif searching %}
+<div class="empty-state">
+  <i class="fa fa-search"></i>
+  <h3>No pages found</h3>
+  <p>Try different search terms or clear the filters.</p>
+  <a href="/{{ org._id }}" class="btn-cf btn-subtle">Show all pages</a>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <i class="fa fa-file-alt"></i>
+  <h3>No pages yet</h3>
+  <p>This space is empty. Create the first page to get started.</p>
+  <a href="/{{ org._id }}/new" class="btn-cf btn-primary">
+    <i class="fa fa-plus"></i> Create Page
+  </a>
+</div>
+{% endif %}
+{% endblock %}

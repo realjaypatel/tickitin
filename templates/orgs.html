@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Spaces — MiniNotes{% endblock %}
+
+{% block content %}
+<div class="page-title" style="margin-bottom:20px;">Spaces</div>
+
+{% if not orgs %}
+<div class="empty-state">
+  <i class="fa fa-layer-group"></i>
+  <h3>No spaces yet</h3>
+  <p>Create your first space to start organising your team's knowledge.</p>
+  <a href="{{ url_for('add_org') }}" class="btn-cf btn-primary">
+    <i class="fa fa-plus"></i> New Space
+  </a>
+</div>
+{% else %}
+<div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+  <a href="{{ url_for('add_org') }}" class="btn-cf btn-primary">
+    <i class="fa fa-plus"></i> New Space
+  </a>
+</div>
+<div class="cf-box">
+  <table class="cf-table">
+    <thead>
+      <tr>
+        <th>Space</th>
+        <th>Members</th>
+        <th>Categories</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for org in orgs %}
+      <tr>
+        <td>
+          <a href="/{{ org._id }}" style="font-weight:600;">{{ org.name }}</a>
+        </td>
+        <td style="font-size:13px; color:var(--c-subtle);">
+          {{ org.users | join(', ') if org.users else '—' }}
+        </td>
+        <td>
+          {% if org.category %}
+            {% for cat in (org.category if org.category is not string else org.category.split(',')) %}
+              <span class="loz loz-blue">{{ cat.strip() }}</span>
+            {% endfor %}
+          {% else %}—{% endif %}
+        </td>
+        <td style="text-align:right;">
+          <a href="/{{ org._id }}/edit_org" class="btn-cf btn-subtle btn-sm">
+            <i class="fa fa-cog"></i> Settings
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

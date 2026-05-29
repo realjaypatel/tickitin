@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit: " + page.title if page else "New Page" }} — {{ org.name }}{% endblock %}
+
+{% block sidebar %}
+<div class="sb-space-header">
+  <div class="sb-space-name">
+    <span class="sb-space-icon">{{ org.name[0]|upper }}</span>
+    {{ org.name }}
+  </div>
+</div>
+
+<div class="sb-divider"></div>
+
+<div class="sb-section">
+  <a href="/{{ org._id }}" class="sb-item">
+    <i class="fa fa-file-alt"></i> Pages
+  </a>
+  <a href="/{{ org._id }}/new" class="sb-item {% if not page %}active{% endif %}">
+    <i class="fa fa-plus-circle"></i> Create Page
+  </a>
+</div>
+
+<div class="sb-divider"></div>
+
+<div class="sb-section">
+  <a href="/{{ org._id }}/edit_org" class="sb-item">
+    <i class="fa fa-cog"></i> Space Settings
+  </a>
+  <a href="/" class="sb-item">
+    <i class="fa fa-home"></i> All Spaces
+  </a>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<!-- Summernote -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/summernote/0.8.20/summernote-lite.min.css" rel="stylesheet">
+<style>
+  /* Override Summernote to match Confluence style */
+  .note-editor.note-frame { border: 2px solid var(--c-border) !important; border-radius: 4px !important; }
+  .note-editor.note-frame:focus-within { border-color: var(--c-blue) !important; box-shadow: 0 0 0 2px rgba(0,82,204,0.18) !important; }
+  .note-toolbar { background: var(--c-sidebar) !important; border-bottom: 1px solid var(--c-border) !important; }
+  .note-btn { border-radius: 3px !important; }
+  .note-editable { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; font-size: 15px !important; color: var(--c-text) !important; }
+
+  /* Title input styles */
+  .title-field {
+    font-size: 26px !important;
+    font-weight: 700 !important;
+    border: none !important;
+    border-bottom: 2px solid var(--c-border) !important;
+    border-radius: 0 !important;
+    padding: 4px 0 10px !important;
+    color: var(--c-text) !important;
+    width: 100%;
+    background: transparent !important;
+    display: block;
+    font-family: inherit;
+  }
+  .title-field:focus {
+    outline: none;
+    border-bottom-color: var(--c-blue) !important;
+    box-shadow: none !important;
+  }
+  .title-field::placeholder { color: #C1C7D0; font-weight: 400; }
+
+  .plain-field {
+    border: none !important;
+    border-bottom: 1px solid var(--c-border) !important;
+    border-radius: 0 !important;
+    padding: 6px 0 8px !important;
+    background: transparent !important;
+    width: 100%;
+    font-size: 15px;
+    color: var(--c-text);
+    display: block;
+    font-family: inherit;
+  }
+  .plain-field:focus {
+    outline: none;
+    border-bottom-color: var(--c-blue) !important;
+    box-shadow: none !important;
+  }
+  .plain-field::placeholder { color: #C1C7D0; }
+
+  .editor-wrap { max-width: 860px; margin: 0 auto; }
+  .editor-form-row { margin-bottom: 20px; }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 680px) { .meta-grid { grid-template-columns: 1fr; } }
+
+  /* Dropdown */
+  .cat-dropdown-wrap { position: relative; }
+  .cat-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid var(--c-border); border-top: none;
+    border-radius: 0 0 4px 4px;
+    max-height: 180px; overflow-y: auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08); z-index: 50;
+  }
+  .cat-item {
+    padding: 8px 12px; cursor: pointer; font-size: 14px; color: var(--c-text);
+  }
+  .cat-item:hover { background: var(--c-sidebar); }
+</style>
+{% endblock %}
+
+{% block main_inner %}
+<div style="padding: 24px 40px; max-width: 960px;">
+  <!-- Breadcrumb -->
+  <div class="breadcrumb" style="margin-bottom:20px;">
+    <a href="/">Home</a>
+    <span class="sep">›</span>
+    <a href="/{{ org_id }}">{{ org.name }}</a>
+    <span class="sep">›</span>
+    <span>{{ "Edit Page" if page else "Create Page" }}</span>
+  </div>
+
+  <form method="POST" id="page-form">
+
+    <div class="editor-wrap">
+      <!-- Title -->
+      <div class="editor-form-row">
+        <input type="text" class="title-field" name="title"
+               placeholder="Page title…" required
+               value="{{ page.title if page else '' }}">
+      </div>
+
+      <!-- Subtitle -->
+      <div class="editor-form-row">
+        <input type="text" class="plain-field" name="subtitle"
+               placeholder="Add a short description or subtitle…"
+               value="{{ page.subtitle if page else '' }}">
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Content -->
+      <div class="editor-form-row">
+        <textarea id="content" name="content">{{ page.content if page else '' }}</textarea>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Metadata row -->
+      <div class="meta-grid">
+
+        <!-- Category -->
+        <div>
+          <label class="cf-label">Category / Project</label>
+          <div class="cat-dropdown-wrap">
+            <input type="text"
+                   id="categoryInput" name="category"
+                   class="cf-input"
+                   placeholder="Type or pick…"
+                   autocomplete="off" required
+                   value="{{ page.category if page else '' }}"
+                   onfocus="showCatDrop()" oninput="filterCat()">
+            <div class="cat-dropdown" id="catDrop">
+              {% if org.category %}
+                {% set cat_list = org.category.split(',') if org.category is string else org.category %}
+                {% for cat in cat_list %}
+                  <div class="cat-item" onclick="pickCat('{{ cat.strip() }}')">{{ cat.strip() }}</div>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div>
+          <label class="cf-label">Status</label>
+          <select name="status" class="cf-select">
+            <option value="pending"   {% if page and page.status == 'pending'   %}selected{% endif %}>Pending</option>
+            <option value="completed" {% if page and page.status == 'completed' %}selected{% endif %}>Done</option>
+          </select>
+        </div>
+
+        <!-- Tags -->
+        <div>
+          <label class="cf-label">Tags <span style="font-weight:400; color:var(--c-subtle);">(comma-separated)</span></label>
+          <input type="text" class="cf-input" name="tags"
+                 placeholder="e.g. backend, api, docs"
+                 value="{{ page.tags if page else '' }}">
+        </div>
+
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button type="submit" class="btn-cf btn-primary">
+          <i class="fa fa-save"></i> {{ "Update Page" if page else "Publish Page" }}
+        </button>
+        <a href="/{{ org_id }}" class="btn-cf btn-subtle">Cancel</a>
+      </div>
+
+    </div><!-- /editor-wrap -->
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/summernote/0.8.20/summernote-lite.min.js"></script>
+<script>
+$(function() {
+  $('#content').summernote({
+    height: 420,
+    toolbar: [
+      ['style',  ['style']],
+      ['font',   ['bold','italic','underline','strikethrough','clear']],
+      ['color',  ['color']],
+      ['para',   ['ul','ol','paragraph']],
+      ['table',  ['table']],
+      ['insert', ['link','hr']],
+      ['view',   ['fullscreen','codeview']]
+    ],
+    styleTags: ['p','h1','h2','h3','h4','blockquote','pre'],
+    placeholder: 'Start writing your page content…'
+  });
+});
+
+function showCatDrop() {
+  document.getElementById('catDrop').style.display = 'block';
+}
+function pickCat(val) {
+  document.getElementById('categoryInput').value = val;
+  setTimeout(() => { document.getElementById('catDrop').style.display = 'none'; }, 100);
+}
+function filterCat() {
+  const q = document.getElementById('categoryInput').value.toLowerCase();
+  const drop = document.getElementById('catDrop');
+  const items = drop.querySelectorAll('.cat-item');
+  let any = false;
+  items.forEach(el => {
+    const match = el.textContent.toLowerCase().includes(q);
+    el.style.display = match ? 'block' : 'none';
+    if (match) any = true;
+  });
+  drop.style.display = any ? 'block' : 'none';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.cat-dropdown-wrap'))
+    document.getElementById('catDrop').style.display = 'none';
+});
+</script>
+{% endblock %}
